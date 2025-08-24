@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Healthcare Data Entry - Modern</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h2 {
+      text-align: center;
+      color: #2c3e50;
+      font-size: 28px;
+      margin-bottom: 25px;
+    }
+
+    .buttons {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    button {
+      background: linear-gradient(135deg, #6c63ff, #00d4ff);
+      border: none;
+      color: white;
+      padding: 10px 20px;
+      margin: 5px;
+      border-radius: 25px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 14px;
+      transition: 0.3s;
+    }
+
+    button:hover { 
+      transform: scale(1.05);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+
+    .table-container {
+      max-height: 550px;
+      overflow: auto;
+      border-radius: 15px;
+      background: white;
+      padding: 10px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+    }
+
+    th, td {
+      padding: 8px;
+      text-align: center;
+      font-size: 13px;
+      border: none;
+    }
+
+    th {
+      background: linear-gradient(135deg, #6c63ff, #00d4ff);
+      color: white;
+      position: sticky;
+      top: 0;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+    }
+
+    tbody tr:nth-child(even) { background-color: #f9f9f9; }
+    tbody tr:hover { background-color: #e0f7ff; transition: 0.2s; }
+
+    input[type=text], input[type=date] {
+      width: 80px;
+      padding: 5px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      text-align: center;
+      font-size: 13px;
+    }
+
+    .value-box { margin-top: 3px; font-weight: bold; color: #2c3e50; }
+
+    td button {
+      width: 50px;
+      padding: 5px 0;
+      border-radius: 15px;
+      margin: 2px;
+      font-size: 11px;
+      background: #ff7f50;
+      transition: 0.3s;
+      position: relative;
+    }
+
+    td button:hover {
+      background: #ff6347;
+      transform: scale(1.1);
+    }
+
+    td button[data-tooltip]:hover::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      bottom: 125%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.75);
+      color: #fff;
+      padding: 3px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      white-space: nowrap;
+      z-index: 10;
+      pointer-events: none;
+      opacity: 1;
+    }
+
+    td button[data-tooltip]:hover::before {
+      content: '';
+      position: absolute;
+      bottom: 115%;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 5px;
+      border-style: solid;
+      border-color: rgba(0,0,0,0.75) transparent transparent transparent;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+  <h2>Healthcare Data Entry - Modern</h2>
+
+  <div class="buttons">
+    <button onclick="addRow()">➕ Add Row</button>
+    <button onclick="downloadExcel()">⬇ Download Excel</button>
+  </div>
+
+  <div class="table-container">
+    <table id="dataTable">
+      <thead>
+        <tr>
+          <th>D.O.A</th><th>AGE</th><th>GENDER</th><th>RURAL</th><th>DURATION OF STAY</th>
+          <th>duration of intensive unit stay</th><th>OUTCOME</th><th>SMOKING</th><th>ALCOHOL</th>
+          <th>DM</th><th>HTN</th><th>CAD</th><th>PRIOR CMP</th><th>CKD</th>
+          <th>HB</th><th>TLC</th><th>PLATELETS</th><th>GLUCOSE</th><th>UREA</th>
+          <th>CREATININE</th><th>RAISED CARDIAC ENZYMES</th><th>SEVERE ANAEMIA</th><th>ANAEMIA</th>
+          <th>STABLE ANGINA</th><th>ACS</th><th>STEMI</th><th>ATYPICAL CHEST PAIN</th>
+          <th>HEART FAILURE</th><th>HFREF</th><th>HFNEF</th><th>VALVULAR</th><th>CHB</th>
+          <th>SSS</th><th>AKI</th><th>CVA INFRACT</th><th>CVA BLEED</th><th>AF</th>
+          <th>VT</th><th>PSVT</th><th>CONGENITAL</th><th>UTI</th><th>NEURO CARDIOGENIC SYNCOPE</th>
+          <th>ORTHOSTATIC</th><th>INFECTIVE ENDOCARDITIS</th><th>DVT</th><th>CARDIOGENIC SHOCK</th>
+          <th>SHOCK</th><th>PULMONARY EMBOLISM</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <script>
+    function createCell(type="text", value="0") {
+      let td = document.createElement("td");
+      if(type === "gender") {
+        td.innerHTML = `
+          <button onclick="setValue(this,'Male')" data-tooltip="Male">M</button>
+          <button onclick="setValue(this,'Female')" data-tooltip="Female">F</button>
+          <button onclick="setValue(this,'Other')" data-tooltip="Other">O</button>
+          <div class="value-box">${value}</div>`;
+      } else if(type === "yesno") {
+        td.innerHTML = `
+          <button onclick="setValue(this,'Yes')">Yes</button>
+          <button onclick="setValue(this,'No')">No</button>
+          <div class="value-box">${value}</div>`;
+      } else if(type === "date") {
+        let input = document.createElement("input");
+        input.type = "date";
+        input.value = value;
+        input.addEventListener("keydown", e => { if(e.key==="Enter") { e.preventDefault(); handleEnter(input.closest("td")); } });
+        input.addEventListener("input", saveToLocalStorage);
+        td.appendChild(input);
+      } else {
+        let input = document.createElement("input");
+        input.type = "text";
+        input.value = value;
+        input.addEventListener("keydown", e => { if(e.key==="Enter") { e.preventDefault(); handleEnter(input.closest("td")); } });
+        input.addEventListener("input", saveToLocalStorage);
+        td.appendChild(input);
+      }
+      return td;
+    }
+
+    function addRow(data=null) {
+      saveAllRows();
+      let tableBody = document.querySelector("#dataTable tbody");
+      let row = document.createElement("tr");
+
+      // First 9 columns
+      row.appendChild(createCell("date", data?.[0]||"")); // D.O.A
+      row.appendChild(createCell("text", data?.[1]||"0")); // AGE
+      row.appendChild(createCell("gender", data?.[2]||""));
+      row.appendChild(createCell("yesno", data?.[3]||""));
+      row.appendChild(createCell("text", data?.[4]||"0"));
+      row.appendChild(createCell("text", data?.[5]||"0"));
+      row.appendChild(createCell("text", data?.[6]||"0"));
+      row.appendChild(createCell("yesno", data?.[7]||""));
+      row.appendChild(createCell("yesno", data?.[8]||""));
+
+      // Remaining 39 columns
+      for(let i=9;i<48;i++) row.appendChild(createCell("text", data?.[i]||"0"));
+
+      tableBody.appendChild(row);
+      row.querySelector("input")?.focus();
+      saveToLocalStorage();
+    }
+
+    function handleEnter(td) {
+      let tds = Array.from(td.parentNode.querySelectorAll("td"));
+      let idx = tds.indexOf(td);
+      if(idx+1 < tds.length){
+        let next = tds[idx+1];
+        let input = next.querySelector("input");
+        if(input) input.focus();
+        else { let btn = next.querySelector("button"); if(btn) btn.focus(); }
+      } else addRow();
+    }
+
+    function setValue(btn,value){
+      let td = btn.parentNode;
+      td.querySelector(".value-box").innerText = value;
+      focusNextCell(td);
+      saveToLocalStorage();
+    }
+
+    function focusNextCell(td){
+      let tds = Array.from(td.parentNode.querySelectorAll("td"));
+      let idx = tds.indexOf(td);
+      if(idx+1< tds.length){
+        let next = tds[idx+1];
+        let input = next.querySelector("input");
+        if(input) input.focus();
+        else { let btn = next.querySelector("button"); if(btn) btn.focus(); }
+      } else addRow();
+    }
+
+    function saveAllRows(){
+      let rows = document.querySelectorAll("#dataTable tbody tr");
+      let allData = [];
+      rows.forEach(row=>{
+        let rowData=[];
+        row.querySelectorAll("td").forEach(td=>{
+          let input = td.querySelector("input");
+          let valueBox = td.querySelector(".value-box");
+          if(input) rowData.push(input.value);
+          else if(valueBox) rowData.push(valueBox.innerText);
+          else rowData.push("");
+        });
+        allData.push(rowData);
+      });
+      return allData;
+    }
+
+    function saveToLocalStorage(){ localStorage.setItem("healthcareDataModern",JSON.stringify(saveAllRows())); }
+
+    function loadFromLocalStorage(){
+      let data = JSON.parse(localStorage.getItem("healthcareDataModern")||"[]");
+      data.forEach(row=>addRow(row));
+      if(data.length===0) addRow();
+    }
+
+    function downloadExcel(){
+      let table = document.getElementById("dataTable");
+      let headers = Array.from(table.querySelectorAll("thead th")).map(th=>th.innerText);
+      let finalData = [headers,...saveAllRows()];
+      let ws = XLSX.utils.aoa_to_sheet(finalData);
+      let wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Patients");
+      XLSX.writeFile(wb,"patients_modern.xlsx");
+    }
+
+    window.onload = loadFromLocalStorage;
+  </script>
+</body>
+</html>
